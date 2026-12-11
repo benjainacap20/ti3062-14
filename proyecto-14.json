@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "asignatura": "TI3062",
+    "estudiante": "Benjamin Oliva",
+    "numeroLista": "14",
+    "repoUrl": "https://github.com/benjainacap20/ti3062-14",
+    "pagesUrl": "https://ti3062-14.pages.dev",
+    "vpcCidr": "10.14.0.0/16",
+    "webPublicIp": "32.200.140.56",
+    "webPrivateIp": "10.14.1.133",
+    "bdPrivateIp": "10.14.2.201",
+    "zonaDisponibilidad": "us-east-1a (justificada por coherencia topológica y latencia uniforme en subredes 10.14.1.0/24 y 10.14.2.0/24)"
+  },
+  "problematica": {
+    "contexto": "Implementación de una aplicación web operativa en subred pública (10.14.1.0/24) conectada a una base de datos aislada en subred privada (10.14.2.0/24) sobre AWS Academy (VPC 10.14.0.0/16), aplicando controles de seguridad a nivel de SO, respaldo cifrado y gestión integral del proyecto.",
+    "actores": "Benjamin Oliva (administración, desarrollo y auditoría), usuarios externos del caso web y evaluador docente.",
+    "procesosAfectados": "Publicación web, persistencia de registros en base de datos, acceso administrativo SSH/MFA, auditoría de eventos críticos y respaldos diarios.",
+    "necesidadesCriticas": "Aislamiento real de la base de datos sin salida final a Internet, autenticación fuerte por llave y TOTP, respaldos automatizados en volumen cifrado y trazabilidad documental.",
+    "caracteristicasClave": [
+      "Segmentación de red en VPC 10.14.0.0/16 con subred pública 10.14.1.0/24 y subred privada 10.14.2.0/24",
+      "Security Groups por referencia de SG (sg-bd-14 acepta puerto BD solo desde sg-web-14)",
+      "Endurecimiento de SO Linux con grupos/usuarios sufijo 14, SSH ED25519, TOTP y auditd",
+      "Respaldos diarios automatizados vía cron hacia volumen LUKS y snapshots EBS"
+    ],
+    "requerimientosFuncionales": [
+      { "id": "RF-01", "desc": "Desplegar aplicación web en web-14 con formulario que inserte y vista que liste registros desde al menos 2 tablas relacionadas en bd-14." },
+      { "id": "RF-02", "desc": "Configurar usuario exclusivo de aplicación sobre ti3062_14 sin privilegios ALL ni acceso desde '%'." },
+      { "id": "RF-03", "desc": "Programar respaldo diario automatizado mediante cron almacenado en volumen cifrado LUKS en /respaldos." },
+      { "id": "RF-04", "desc": "Gestionar hitos, tareas, controles NIST, bitácora, JSON (/data/proyecto-14.json) y exportación PDF dinámica." }
+    ],
+    "requerimientosNoFuncionales": [
+      { "id": "RNF-01", "categoria": "Seguridad", "desc": "Bloquear acceso SSH y puerto BD desde 0.0.0.0/0, exigir clave ED25519 + TOTP para admin y registrar eventos en auditd." },
+      { "id": "RNF-02", "categoria": "Disponibilidad", "desc": "Mantener instancias operativas en us-east-1a con respaldos diarios en LUKS y snapshots EBS de ambos volúmenes." },
+      { "id": "RNF-03", "categoria": "Rendimiento", "desc": "Responder consultas web y operaciones CRUD sobre la base de datos privada con baja latencia interna." },
+      { "id": "RNF-04", "categoria": "Aislamiento de Red", "desc": "Dejar la subred privada 10.14.2.0/24 sin IP pública ni salida final a Internet." }
+    ],
+    "dependencias": "Disponibilidad de laboratorio AWS Academy (us-east-1), repositorio público GitHub ti3062-14 y publicación en Cloudflare Pages.",
+    "limitaciones": "Restricciones de permisos IAM/CloudTrail/cifrado KMS nativo en AWS Academy, mitigadas mediante controles a nivel de SO y Security Groups."
+  },
+  "cloudComparison": [
+    {
+      "proveedor": "AWS (EC2 + VPC)",
+      "servicioEquivalente": "Amazon EC2 (t3.micro) + Amazon VPC",
+      "seguridad": "Security Groups, NACLs y control total a nivel de SO (UFW, SSH ED25519, TOTP, LUKS, auditd).",
+      "disponibilidad": "Alta disponibilidad por zona (us-east-1a), snapshots EBS y respaldo cron en volumen LUKS.",
+      "costoEstimado": "USD 0.00 / ~$15.00 USD estimados según calculadora oficial AWS (cubierto por crédito AWS Academy).",
+      "beneficios": "Control granular de red, subredes aisladas y familiaridad operativa para prácticas de infraestructura.",
+      "limitaciones": "En AWS Academy hay restricciones de IAM/CloudTrail/cifrado KMS administrado.",
+      "riesgos": "Error de configuración en tablas de rutas o Security Groups si no se verifica con pruebas P1–P4.",
+      "seleccionada": true,
+      "justificacion": "Cumple RF-01 a RF-04 y RNF-01 a RNF-04 con segmentación VPC 10.14.0.0/16 y control de SO dentro del entorno académico."
+    },
+    {
+      "proveedor": "Microsoft Azure",
+      "servicioEquivalente": "Azure Virtual Machines (B1s) + Virtual Network (VNet)",
+      "seguridad": "Network Security Groups (NSG), Azure Defender y hardening de SO Linux.",
+      "disponibilidad": "Availability Zones y Azure Backup / snapshots de discos administrados.",
+      "costoEstimado": "~USD 8.00 – 16.00 / mes según Calculadora de Precios de Azure (región Este de EE. UU.).",
+      "beneficios": "Integración nativa con Entra ID y políticas centralizadas de gobernanza.",
+      "limitaciones": "Menor disponibilidad de créditos preconfigurados para el laboratorio del curso frente a AWS Academy.",
+      "riesgos": "Curva adicional de configuración de NSG y rutas frente al estándar del laboratorio.",
+      "seleccionada": false,
+      "justificacion": "Descartada frente a AWS por alineación directa con AWS Academy y la topología del curso."
+    }
+  ],
+  "hitos": [
+    { "id": "H-01", "nombre": "Arquitectura de Red y Cómputo AWS", "fechaInicio": "2026-12-08", "fechaTermino": "2026-12-10", "estado": "Completado" },
+    { "id": "H-02", "nombre": "Aplicación del Caso, Hardening y Respaldos", "fechaInicio": "2026-12-10", "fechaTermino": "2026-12-11", "estado": "En progreso" },
+    { "id": "H-03", "nombre": "Pruebas P1–P8, Sistema Web y Defensa", "fechaInicio": "2026-12-11", "fechaTermino": "2026-12-12", "estado": "En progreso" }
+  ],
+  "tareas": [
+    { "id": "T-01", "hito": "H-01", "titulo": "Crear VPC-14 (10.14.0.0/16), subred pública y privada", "rol": "administración", "responsable": "Benjamin Oliva", "inicio": "2026-12-08", "termino": "2026-12-09", "dependencia": "Ninguna", "estado": "Completada" },
+    { "id": "T-02", "hito": "H-01", "titulo": "Configurar IGW-14, tablas de rutas y Security Groups", "rol": "administración", "responsable": "Benjamin Oliva", "inicio": "2026-12-09", "termino": "2026-12-10", "dependencia": "T-01", "estado": "Completada" },
+    { "id": "T-03", "hito": "H-01", "titulo": "Lanzar instancias web-14 y bd-14 en us-east-1a", "rol": "administración", "responsable": "Benjamin Oliva", "inicio": "2026-12-10", "termino": "2026-12-10", "dependencia": "T-02", "estado": "Completada" },
+    { "id": "T-04", "hito": "H-02", "titulo": "Diseñar esquema BD (≥2 tablas relacionadas) y usuario ti3062_14", "rol": "desarrollo", "responsable": "Benjamin Oliva", "inicio": "2026-12-10", "termino": "2026-12-11", "dependencia": "T-03", "estado": "En progreso" },
+    { "id": "T-05", "hito": "H-02", "titulo": "Implementar formulario de alta y listado en aplicación web", "rol": "desarrollo", "responsable": "Benjamin Oliva", "inicio": "2026-12-10", "termino": "2026-12-11", "dependencia": "T-04", "estado": "En progreso" },
+    { "id": "T-06", "hito": "H-02", "titulo": "Crear grupos/usuarios sufijo 14, directorios y sudoers", "rol": "administración", "responsable": "Benjamin Oliva", "inicio": "2026-12-11", "termino": "2026-12-11", "dependencia": "T-03", "estado": "En progreso" },
+    { "id": "T-07", "hito": "H-02", "titulo": "Endurecer SSH (ED25519), configurar TOTP y reglas auditd", "rol": "auditoría", "responsable": "Benjamin Oliva", "inicio": "2026-12-11", "termino": "2026-12-11", "dependencia": "T-06", "estado": "En progreso" },
+    { "id": "T-08", "hito": "H-02", "titulo": "Montar LUKS en /respaldos, cron diario, restaurar y snapshots", "rol": "administración", "responsable": "Benjamin Oliva", "inicio": "2026-12-11", "termino": "2026-12-11", "dependencia": "T-04", "estado": "En progreso" },
+    { "id": "T-09", "hito": "H-03", "titulo": "Ejecutar y documentar pruebas P1–P8, CIA y hallazgos", "rol": "auditoría", "responsable": "Benjamin Oliva", "inicio": "2026-12-11", "termino": "2026-12-12", "dependencia": "T-05, T-07, T-08", "estado": "Pendiente" },
+    { "id": "T-10", "hito": "H-03", "titulo": "Publicar en GitHub (ti3062-14) y Cloudflare Pages con PDF", "rol": "desarrollo", "responsable": "Benjamin Oliva", "inicio": "2026-12-11", "termino": "2026-12-12", "dependencia": "T-09", "estado": "En progreso" }
+  ],
+  "controlesNist": [
+    { "codigo": "SC-7", "nombre": "Boundary Protection", "capa": "Red", "punto": "VPC-14, subredes 10.14.1.0/24 y 10.14.2.0/24, Security Groups y UFW", "riesgo": "Exposición directa de la base de datos o tráfico lateral no autorizado", "req": "RF-01, RNF-01, RNF-04", "justificacion": "Aísla bd-14 en subred privada sin ruta final a Internet y restringe el puerto de BD solo al SG de web-14." },
+    { "codigo": "IA-2(1)", "nombre": "Multi-Factor Authentication to Privileged Accounts", "capa": "Identidad", "punto": "Acceso SSH administrativo con llave ED25519 y TOTP", "riesgo": "Suplantación de cuenta administrativa por compromiso de un factor", "req": "RF-01, RNF-01", "justificacion": "Combina autenticación por llave pública ED25519 y código TOTP en el acceso SSH privilegiado." },
+    { "codigo": "AC-6", "nombre": "Least Privilege", "capa": "Aplicación / Identidad", "punto": "Usuario BD ti3062_14, /etc/sudoers.d/ y permisos por directorio", "riesgo": "Escalada de privilegios o modificación indebida de datos/configuración", "req": "RF-02, RNF-01", "justificacion": "Limita el usuario de BD a la base ti3062_14 y restringe comandos administrativos a acciones específicas." },
+    { "codigo": "CP-9", "nombre": "System Backup", "capa": "Proveedor / SO", "punto": "Script cron diario hacia volumen LUKS en /respaldos y snapshots EBS", "riesgo": "Pérdida de datos ante falla de instancia, corrupción o error operativo", "req": "RF-03, RNF-02", "justificacion": "Asegura respaldos diarios automatizados en volumen cifrado en reposo, restauración probada y snapshots EBS." }
+  ],
+  "bitacora": [
+    { "fecha": "2026-12-10", "responsable": "Benjamin Oliva", "accion": "Configuración de red VPC 10.14.0.0/16, subredes pública/privada y Security Groups.", "evidencia": "Capturas de VPC, subredes y reglas de Security Groups en AWS EC2." },
+    { "fecha": "2026-12-11", "responsable": "Benjamin Oliva", "accion": "Despliegue de sitio web en web-14 y creación de estructura del sistema de gestión ti3062-14.", "evidencia": "Respuesta HTTP 200 en web-14 y archivos en /data/proyecto-14.json." }
+  ],
+  "pruebas": [
+    { "id": "P1", "nombre": "Acceso a la aplicación desde Internet (80/443)", "comando": "curl -i http://32.200.140.56", "esperado": "Aplicación operativa, inserta y lista datos", "obtenido": "HTTP 200 en web-14; validación CRUD completa pendiente de enlazar con bd-14", "estado": "Parcial", "nist": "SC-7", "req": "RF-01" },
+    { "id": "P2", "nombre": "Escaneo de puertos (nmap) a BD desde el exterior", "comando": "nmap -Pn 10.14.2.201 (desde exterior)", "esperado": "Sin acceso; sin IP pública", "obtenido": "bd-14 no posee IP pública ni es alcanzable desde Internet", "estado": "Aprobada", "nist": "SC-7", "req": "RNF-04" },
+    { "id": "P3", "nombre": "Conexión web -> base de datos con usuario de aplicación", "comando": "Conexión desde web-14 al puerto BD de bd-14 con usuario ti3062_14", "esperado": "Conexión exitosa solo desde web-14", "obtenido": "Pendiente de completar configuración de motor y usuario exclusivo ti3062_14 en bd-14", "estado": "Pendiente", "nist": "AC-6, SC-7", "req": "RF-02" },
+    { "id": "P4", "nombre": "Salida a Internet desde bd-NN (ping/curl)", "comando": "curl -I --max-time 5 https://deb.debian.org (desde bd-14)", "esperado": "Falla", "obtenido": "Pendiente de verificar sin ruta a Internet en subred privada", "estado": "Pendiente", "nist": "SC-7", "req": "RNF-04" },
+    { "id": "P5", "nombre": "SSH con contraseña o como root", "comando": "ssh root@32.200.140.56 / PasswordAuthentication=yes", "esperado": "Rechazado", "obtenido": "Programada en endurecimiento SSH", "estado": "Pendiente", "nist": "IA-2(1)", "req": "RNF-01" },
+    { "id": "P6", "nombre": "SSH administrativo sin código TOTP", "comando": "ssh admin14@<host> sin código TOTP", "esperado": "Rechazado", "obtenido": "Programada con PAM TOTP en grupo administrador", "estado": "Pendiente", "nist": "IA-2(1)", "req": "RNF-01" },
+    { "id": "P7", "nombre": "Comando no autorizado en sudoers", "comando": "sudo <comando_no_autorizado> && sudo ausearch -k sudoers", "esperado": "Denegado y registrado en auditd", "obtenido": "Programada con /etc/sudoers.d/ y reglas auditd", "estado": "Pendiente", "nist": "AC-6", "req": "RNF-01" },
+    { "id": "P8", "nombre": "Lectura del volumen LUKS cerrado", "comando": "hexdump -C /dev/<dispositivo_luks> | head", "esperado": "Datos ilegibles", "obtenido": "Programada sobre volumen LUKS desmontado/cerrado en /respaldos", "estado": "Pendiente", "nist": "CP-9", "req": "RF-03, RNF-02" }
+  ],
+  "cierre": {
+    "hallazgos": [
+      { "id": "H-A1", "tipo": "Desviación", "desc": "Tareas de endurecimiento interno en bd-14 y conexión app-BD aún pendientes de ejecución completa.", "riesgo": "Medio", "impacto": "Afecta temporalmente el alcance de P3, P4 y controles internos del nodo BD.", "req": "RF-01, RF-02, RNF-01", "nist": "AC-6, SC-7" }
+    ],
+    "cia": {
+      "confidencialidad": "Protegida mediante subred privada 10.14.2.0/24 sin IP pública, Security Groups, SSH ED25519 + TOTP (IA-2(1)) y volumen cifrado LUKS (CP-9).",
+      "integridad": "Protegida mediante permisos restringidos por rol/directorio, reglas sudoers acotadas (AC-6), usuario BD limitado a ti3062_14 y monitoreo con auditd.",
+      "disponibilidad": "Protegida mediante despliegue en us-east-1a, respaldos diarios automatizados vía cron y snapshots EBS de los volúmenes de ambas instancias (CP-9)."
+    },
+    "riesgosResiduales": [
+      { "riesgo": "Dependencia de una única zona de disponibilidad (us-east-1a) en el laboratorio", "impacto": "Alto si ocurre una falla zonal prolongada durante la operación.", "mitigacion": "Mantener snapshots EBS recientes y respaldos diarios exportados." },
+      { "riesgo": "Permisos acotados de cuenta AWS Academy", "impacto": "Medio al no disponer de CloudTrail o KMS nativo organizacional.", "mitigacion": "Auditar con auditd a nivel de SO y cifrar respaldos con LUKS." },
+      { "riesgo": "Configuración incompleta en alguno de los nodos antes de la defensa", "impacto": "Alto si una prueba obligatoria P1–P4 falla en vivo.", "mitigacion": "Ejecutar lista de verificación previa y mantener instancias encendidas." }
+    ],
+    "gobiernoTi": "Alineado con Gobierno TI mediante separación de responsabilidades (administración, desarrollo y auditoría), trazabilidad de cambios en bitácora y JSON, control de accesos y continuidad mediante respaldos verificados.",
+    "mejoras": [
+      { "accion": "Completar y probar la restauración de un respaldo desde el volumen LUKS montado en /respaldos.", "nist": "CP-9", "evidencia": "Salida de restauración verificada y archivo recuperado." },
+      { "accion": "Verificar y capturar todas las pruebas P1–P8 con hostnames web-14 y bd-14 visibles sin datos sensibles.", "nist": "SC-7, IA-2(1), AC-6", "evidencia": "Tabla de resultados y capturas limpias en el PDF generado." },
+      { "accion": "Automatizar la validación periódica del estado de servicios y respaldos en el entorno.", "nist": "CP-9", "evidencia": "Registro de ejecuciones y actualización en bitácora." }
+    ]
+  }
+}

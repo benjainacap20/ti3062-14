@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestión TI3062-14 · Benjamin Oliva</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #273549;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    h1 { margin: 0; font-size: 20px; color: #f8fafc; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, label.btn {
+      background: var(--panel-2);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.primary { background: #0284c7; border-color: #0369a1; }
+    button.success { background: #15803d; border-color: #166534; }
+    button:hover, label.btn:hover { filter: brightness(1.12); }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 28px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+    }
+    nav button.active { background: #0284c7; border-color: #38bdf8; }
+    main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 48px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .kpi .num { font-size: 24px; font-weight: 700; color: var(--accent); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    h2 { margin: 0 0 12px; font-size: 17px; color: var(--accent); }
+    h3 { margin: 14px 0 8px; font-size: 14px; color: #f8fafc; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--panel-2); color: #cbd5e1; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--panel-2); }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sistema de Gestión · Proyecto Integrador TI3062-14</h1>
+      <div class="sub" id="headerMeta">Cargando datos...</div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="generarPDF()">Generar PDF (Secciones 0–7)</button>
+      <button class="success" onclick="exportarJSON()">Exportar JSON</button>
+      <label class="btn">Importar JSON <input type="file" accept=".json" hidden onchange="importarJSON(event)"></label>
+      <button onclick="resetearDatos()">Restaurar Base</button>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button class="active" data-tab="panel">Panel</button>
+    <button data-tab="plan">Planificación</button>
+    <button data-tab="req">Problemática y RF/RNF</button>
+    <button data-tab="cloud">Cloud / Multicloud</button>
+    <button data-tab="nist">Controles NIST</button>
+    <button data-tab="bitacora">Bitácora y Pruebas</button>
+    <button data-tab="cierre">Cierre y CIA</button>
+  </nav>
+
+  <main>
+    <section class="kpis" id="kpiBar"></section>
+
+    <div id="tab-panel" class="tab-view"></div>
+    <div id="tab-plan" class="tab-view hidden"></div>
+    <div id="tab-req" class="tab-view hidden"></div>
+    <div id="tab-cloud" class="tab-view hidden"></div>
+    <div id="tab-nist" class="tab-view hidden"></div>
+    <div id="tab-bitacora" class="tab-view hidden"></div>
+    <div id="tab-cierre" class="tab-view hidden"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "ti3062_14_estado_v1";
+    let DB = null;
+
+    async function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        DB = JSON.parse(saved);
+      } else {
+        const res = await fetch("./data/proyecto-14.json");
+        DB = await res.json();
+        guardarLocal();
+      }
+      setupTabs();
+      renderAll();
+    }
+
+    function guardarLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+    }
+
+    async function resetearDatos() {
+      localStorage.removeItem(STORAGE_KEY);
+      const res = await fetch("./data/proyecto-14.json");
+      DB = await res.json();
+      guardarLocal();
+      renderAll();
+    }
+
+    function exportarJSON() {
+      const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `proyecto-${DB.meta.numeroLista}.json`;
+      a.click();
+    }
+
+    function importarJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        DB = JSON.parse(reader.result);
+        guardarLocal();
+        renderAll();
+      };
+      reader.readAsText(file);
+    }
+
+    function setupTabs() {
+      document.querySelectorAll("nav button").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.remove("hidden");
+        };
+      });
+    }
+
+    function calcularMetricas() {
+      const totalTareas = DB.tareas.length || 1;
+      const completadas = DB.tareas.filter(t => t.estado === "Completada").length;
+      const avance = Math.round((completadas / totalTareas) * 100);
+      const aprobadas = DB.pruebas.filter(p => p.estado === "Aprobada").length;
+      const fallidas = DB.pruebas.filter(p => p.estado === "Fallida").length;
+      return { avance, completadas, totalTareas, aprobadas, fallidas };
+    }
+
+    function renderAll() {
+      const m = calcularMetricas();
+      document.getElementById("headerMeta").textContent =
+        `Estudiante: ${DB.meta.estudiante} · Lista: ${DB.meta.numeroLista} · VPC: ${DB.meta.vpcCidr} · web-14: ${DB.meta.webPublicIp} · bd-14: ${DB.meta.bdPrivateIp}`;
+
+      document.getElementById("kpiBar").innerHTML = `
+        <div class="kpi"><div class="num">${m.avance}%</div><div class="lbl">Avance Tareas (${m.completadas}/${m.totalTareas})</div></div>
+        <div class="kpi"><div class="num">${DB.hitos.length} hitos / ${DB.tareas.length} tareas</div><div class="lbl">Planificación Activa</div></div>
+        <div class="kpi"><div class="num">${DB.controlesNist.length}</div><div class="lbl">Controles NIST SP 800-53</div></div>
+        <div class="kpi"><div class="num"><span class="ok">${m.aprobadas}</span> / <span class="bad">${m.fallidas}</span></div><div class="lbl">Pruebas Aprobadas / Fallidas</div></div>
+        <div class="kpi"><div class="num">${DB.cierre.riesgosResiduales.length}</div><div class="lbl">Riesgos Residuales</div></div>
+      `;
+
+      renderPanel();
+      renderPlan();
+      renderReq();
+      renderCloud();
+      renderNist();
+      renderBitacoraPruebas();
+      renderCierre();
+    }
+
+    function renderPanel() {
+      const porRol = ["administración", "desarrollo", "auditoría"].map(r =>
+        `<li><strong>${r}:</strong> ${DB.tareas.filter(t => t.rol === r).length} tareas</li>`
+      ).join("");
+
+      document.getElementById("tab-panel").innerHTML = `
+        <div class="card">
+          <h2>Panel de Resumen (Calculado en Vivo)</h2>
+          <div class="grid-2">
+            <div>
+              <h3>Tareas por Rol Funcional</h3>
+              <ul>${porRol}</ul>
+            </div>
+            <div>
+              <h3>Infraestructura y Disponibilidad</h3>
+              <p><strong>Zona de disponibilidad:</strong> ${DB.meta.zonaDisponibilidad}</p>
+              <p><strong>Repositorio:</strong> ${DB.meta.repoUrl} · <strong>Pages:</strong> ${DB.meta.pagesUrl}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlan() {
+      const rows = DB.tareas.map((t, idx) => `
+        <tr>
+          <td>${t.id}</td><td>${t.hito}</td><td>${t.titulo}</td>
+          <td><span class="tag">${t.rol}</span></td><td>${t.responsable}</td>
+          <td>${t.inicio} -> ${t.termino}</td><td>${t.dependencia}</td>
+          <td>
+            <select onchange="cambiarEstadoTarea(${idx}, this.value)">
+              <option ${t.estado==="Pendiente"?"selected":""}>Pendiente</option>
+              <option ${t.estado==="En progreso"?"selected":""}>En progreso</option>
+              <option ${t.estado==="Completada"?"selected":""}>Completada</option>
+            </select>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("tab-plan").innerHTML = `
+        <div class="card">
+          <h2>Hitos (${DB.hitos.length})</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Hito</th><th>Inicio</th><th>Término</th><th>Estado</th></tr></thead>
+            <tbody>${DB.hitos.map(h => `<tr><td>${h.id}</td><td>${h.nombre}</td><td>${h.fechaInicio}</td><td>${h.fechaTermino}</td><td>${h.estado}</td></tr>`).join("")}</tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Tareas (${DB.tareas.length})</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Hito</th><th>Tarea</th><th>Rol</th><th>Responsable</th><th>Fechas</th><th>Dependencia</th><th>Estado</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <h3>Agregar Tarea</h3>
+          <div class="grid-2">
+            <input id="ntTitulo" placeholder="Título de la tarea">
+            <select id="ntRol">
+              <option value="administración">administración</option>
+              <option value="desarrollo">desarrollo</option>
+              <option value="auditoría">auditoría</option>
+            </select>
+            <input id="ntHito" value="H-03" placeholder="Hito (ej. H-03)">
+            <input id="ntInicio" type="date" value="2026-12-11">
+            <input id="ntTermino" type="date" value="2026-12-12">
+            <input id="ntDep" placeholder="Dependencia (ej. T-08)">
+          </div>
+          <button class="primary" onclick="agregarTarea()">Guardar Tarea</button>
+        </div>
+      `;
+    }
+
+    window.cambiarEstadoTarea = (idx, val) => {
+      DB.tareas[idx].estado = val;
+      guardarLocal();
+      renderAll();
+    };
+
+    window.agregarTarea = () => {
+      const titulo = document.getElementById("ntTitulo").value.trim();
+      if (!titulo) return;
+      DB.tareas.push({
+        id: `T-${String(DB.tareas.length + 1).padStart(2, "0")}`,
+        hito: document.getElementById("ntHito").value.trim() || "H-03",
+        titulo,
+        rol: document.getElementById("ntRol").value,
+        responsable: DB.meta.estudiante,
+        inicio: document.getElementById("ntInicio").value,
+        termino: document.getElementById("ntTermino").value,
+        dependencia: document.getElementById("ntDep").value.trim() || "Ninguna",
+        estado: "Pendiente"
+      });
+      guardarLocal();
+      renderAll();
+    };
+
+    function renderReq() {
+      const p = DB.problematica;
+      document.getElementById("tab-req").innerHTML = `
+        <div class="card">
+          <h2>Problemática y Requerimientos</h2>
+          <p><strong>Contexto:</strong> ${p.contexto}</p>
+          <p><strong>Actores:</strong> ${p.actores}</p>
+          <p><strong>Procesos afectados:</strong> ${p.procesosAfectados}</p>
+          <p><strong>Necesidades críticas:</strong> ${p.necesidadesCriticas}</p>
+          <h3>Características Clave</h3>
+          <ul>${p.caracteristicasClave.map(c => `<li>${c}</li>`).join("")}</ul>
+          <h3>Requerimientos Funcionales y No Funcionales</h3>
+          <table>
+            <thead><tr><th>ID</th><th>Tipo</th><th>Descripción</th></tr></thead>
+            <tbody>
+              ${p.requerimientosFuncionales.map(r => `<tr><td>${r.id}</td><td>Funcional</td><td>${r.desc}</td></tr>`).join("")}
+              ${p.requerimientosNoFuncionales.map(r => `<tr><td>${r.id}</td><td>No Funcional (${r.categoria})</td><td>${r.desc}</td></tr>`).join("")}
+            </tbody>
+          </table>
+          <p style="margin-top:12px"><strong>Dependencias:</strong> ${p.dependencias} · <strong>Limitaciones:</strong> ${p.limitaciones}</p>
+        </div>
+      `;
+    }
+
+    function renderCloud() {
+      document.getElementById("tab-cloud").innerHTML = `
+        <div class="card">
+          <h2>Análisis Cloud y Multicloud</h2>
+          <table>
+            <thead><tr><th>Proveedor</th><th>Servicio</th><th>Seguridad y Disp.</th><th>Costo Estimado</th><th>Selección</th></tr></thead>
+            <tbody>
+              ${DB.cloudComparison.map(c => `
+                <tr>
+                  <td><strong>${c.proveedor}</strong></td>
+                  <td>${c.servicioEquivalente}</td>
+                  <td>${c.seguridad}<br><small>${c.disponibilidad}</small></td>
+                  <td>${c.costoEstimado}</td>
+                  <td>${c.seleccionada ? "<span class='ok'>Seleccionado</span>" : "Alternativa"}<br><small>${c.justificacion}</small></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderNist() {
+      document.getElementById("tab-nist").innerHTML = `
+        <div class="card">
+          <h2>Controles NIST SP 800-53 Rev. 5</h2>
+          <table>
+            <thead><tr><th>Control</th><th>Capa</th><th>Punto de Aplicación</th><th>Riesgo Mitigado</th><th>Req.</th><th>Justificación</th></tr></thead>
+            <tbody>
+              ${DB.controlesNist.map(n => `
+                <tr>
+                  <td><strong>${n.codigo}</strong><br><small>${n.nombre}</small></td>
+                  <td>${n.capa}</td>
+                  <td>${n.punto}</td>
+                  <td>${n.riesgo}</td>
+                  <td>${n.req}</td>
+                  <td>${n.justificacion}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderBitacoraPruebas() {
+      document.getElementById("tab-bitacora").innerHTML = `
+        <div class="card">
+          <h2>Bitácora de Implementación</h2>
+          <table>
+            <thead><tr><th>Fecha</th><th>Responsable</th><th>Configuración</th><th>Evidencia</th></tr></thead>
+            <tbody>
+              ${DB.bitacora.map(b => `<tr><td>${b.fecha}</td><td>${b.responsable}</td><td>${b.accion}</td><td>${b.evidencia}</td></tr>`).join("")}
+            </tbody>
+          </table>
+          <h3>Agregar Entrada a Bitácora</h3>
+          <div class="grid-2">
+            <input id="nbFecha" type="date" value="2026-12-11">
+            <input id="nbEvidencia" placeholder="Evidencia (ej. Captura P2 y tabla de rutas)">
+          </div>
+          <textarea id="nbAccion" rows="2" placeholder="Descripción de la configuración realizada"></textarea>
+          <button class="primary" onclick="agregarBitacora()">Registrar en Bitácora</button>
+        </div>
+
+        <div class="card">
+          <h2>Pruebas Técnicas (P1–P8)</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th>Estado</th><th>NIST</th></tr></thead>
+            <tbody>
+              ${DB.pruebas.map((p, i) => `
+                <tr>
+                  <td><strong>${p.id}</strong></td>
+                  <td>${p.nombre}<br><code>${p.comando}</code></td>
+                  <td>${p.esperado}</td>
+                  <td>${p.obtenido}</td>
+                  <td>
+                    <select onchange="cambiarEstadoPrueba(${i}, this.value)">
+                      <option ${p.estado==="Aprobada"?"selected":""}>Aprobada</option>
+                      <option ${p.estado==="Parcial"?"selected":""}>Parcial</option>
+                      <option ${p.estado==="Pendiente"?"selected":""}>Pendiente</option>
+                      <option ${p.estado==="Fallida"?"selected":""}>Fallida</option>
+                    </select>
+                  </td>
+                  <td>${p.nist}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.agregarBitacora = () => {
+      const accion = document.getElementById("nbAccion").value.trim();
+      if (!accion) return;
+      DB.bitacora.push({
+        fecha: document.getElementById("nbFecha").value,
+        responsable: DB.meta.estudiante,
+        accion,
+        evidencia: document.getElementById("nbEvidencia").value.trim() || "Evidencia registrada"
+      });
+      guardarLocal();
+      renderAll();
+    };
+
+    window.cambiarEstadoPrueba = (idx, val) => {
+      DB.pruebas[idx].estado = val;
+      guardarLocal();
+      renderAll();
+    };
+
+    function renderCierre() {
+      const c = DB.cierre;
+      document.getElementById("tab-cierre").innerHTML = `
+        <div class="card">
+          <h2>Validación, Análisis CIA, Riesgos Residuales y Mejoras</h2>
+          <h3>Análisis CIA</h3>
+          <p><strong>Confidencialidad:</strong> ${c.cia.confidencialidad}</p>
+          <p><strong>Integridad:</strong> ${c.cia.integridad}</p>
+          <p><strong>Disponibilidad:</strong> ${c.cia.disponibilidad}</p>
+          <h3>Riesgos Residuales</h3>
+          <ul>${c.riesgosResiduales.map(r => `<li><strong>${r.riesgo}:</strong> ${r.impacto} <em>(${r.mitigacion})</em></li>`).join("")}</ul>
+          <h3>Gobierno TI</h3>
+          <p>${c.gobiernoTi}</p>
+          <h3>Acciones de Mejora</h3>
+          <ul>${c.mejoras.map(m => `<li><strong>[${m.nist}]</strong> ${m.accion} — <em>${m.evidencia}</em></li>`).join("")}</ul>
+        </div>
+      `;
+    }
+
+    function generarPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const m = calcularMetricas();
+      let y = 48;
+
+      const addHeading = (txt) => {
+        if (y > 740) { doc.addPage(); y = 48; }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.setTextColor(15, 23, 42);
+        doc.text(txt, 40, y);
+        y += 18;
+      };
+
+      const addBody = (txt) => {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.setTextColor(30, 41, 59);
+        const lines = doc.splitTextToSize(String(txt), 515);
+        for (const line of lines) {
+          if (y > 775) { doc.addPage(); y = 48; }
+          doc.text(line, 40, y);
+          y += 14;
+        }
+        y += 4;
+      };
+
+      addHeading(`0. Portada — Proyecto Integrador (${DB.meta.asignatura} · Lista ${DB.meta.numeroLista})`);
+      addBody(`Estudiante: ${DB.meta.estudiante} | Fecha de generación: ${new Date().toLocaleString("es-CL")}`);
+      addBody(`URL Sistema: ${DB.meta.pagesUrl} | Repositorio: ${DB.meta.repoUrl}`);
+
+      addHeading("1. Planificación y Gestión");
+      addBody(`Avance general: ${m.avance}% (${m.completadas}/${m.totalTareas} tareas completadas). Hitos: ${DB.hitos.map(h => `${h.id} ${h.nombre} (${h.estado})`).join("; ")}.`);
+      DB.tareas.forEach(t => addBody(`- ${t.id} [${t.rol}] ${t.titulo} | Resp: ${t.responsable} | ${t.inicio} a ${t.termino} | Dep: ${t.dependencia} | Estado: ${t.estado}`));
+
+      addHeading("2. Problemática, Requerimientos, Dependencias y Limitaciones");
+      addBody(`Contexto: ${DB.problematica.contexto}`);
+      addBody(`Características clave: ${DB.problematica.caracteristicasClave.join(" | ")}`);
+      DB.problematica.requerimientosFuncionales.forEach(r => addBody(`- ${r.id}: ${r.desc}`));
+      DB.problematica.requerimientosNoFuncionales.forEach(r => addBody(`- ${r.id} (${r.categoria}): ${r.desc}`));
+      addBody(`Dependencias: ${DB.problematica.dependencias}. Limitaciones: ${DB.problematica.limitaciones}`);
+
+      addHeading("3. Alternativas Cloud y Justificación");
+      DB.cloudComparison.forEach(c => addBody(`- ${c.proveedor} (${c.servicioEquivalente}) | Costo: ${c.costoEstimado} | Seleccionada: ${c.seleccionada ? "Sí" : "No"} | ${c.justificacion}`));
+
+      addHeading("4. Controles NIST SP 800-53 Rev. 5");
+      DB.controlesNist.forEach(n => addBody(`- ${n.codigo} (${n.nombre}) | Capa: ${n.capa} | Punto: ${n.punto} | Riesgo: ${n.riesgo} | Req: ${n.req} | ${n.justificacion}`));
+
+      addHeading("5. Implementación (Topología, Hardening y Disponibilidad)");
+      addBody(`VPC: ${DB.meta.vpcCidr} | web-14: ${DB.meta.webPublicIp} (${DB.meta.webPrivateIp}) | bd-14: ${DB.meta.bdPrivateIp} | AZ: ${DB.meta.zonaDisponibilidad}`);
+      DB.bitacora.forEach(b => addBody(`- [${b.fecha}] ${b.accion} (Evidencia: ${b.evidencia})`));
+
+      addHeading("6. Validación y Pruebas (P1–P8)");
+      DB.pruebas.forEach(p => addBody(`- ${p.id} ${p.nombre}: Esperado="${p.esperado}" | Obtenido="${p.obtenido}" | Estado=${p.estado} | NIST=${p.nist}`));
+
+      addHeading("7. Evaluación Final (CIA, Riesgos Residuales, Gobierno TI y Mejoras)");
+      addBody(`CIA — Confidencialidad: ${DB.cierre.cia.confidencialidad}`);
+      addBody(`CIA — Integridad: ${DB.cierre.cia.integridad}`);
+      addBody(`CIA — Disponibilidad: ${DB.cierre.cia.disponibilidad}`);
+      DB.cierre.riesgosResiduales.forEach(r => addBody(`- Riesgo residual: ${r.riesgo} | Impacto: ${r.impacto}`));
+      addBody(`Gobierno TI: ${DB.cierre.gobiernoTi}`);
+      DB.cierre.mejoras.forEach(x => addBody(`- Mejora [${x.nist}]: ${x.accion}`));
+
+      doc.save(`Informe_TI3062_${DB.meta.numeroLista}.pdf`);
+    }
+
+    init();
+  </script>
+</body>
+</html>
